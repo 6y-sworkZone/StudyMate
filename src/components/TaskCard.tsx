@@ -1,13 +1,32 @@
 import type { Task } from '../types/task';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 interface TaskCardProps {
   task: Task;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onEdit: (task: Task) => void;
+  isDark: boolean;
 }
 
-const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit }) => {
+const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit, isDark }) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 50 : 'auto',
+  };
+
   const formatDeadline = (deadline: string) => {
     const date = new Date(deadline);
     return date.toLocaleString('zh-CN', {
@@ -35,9 +54,9 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit })
 
   const getPriorityLabel = () => {
     switch (task.priority) {
-      case 'high': return '🔴 高优先级';
-      case 'medium': return '🟡 中优先级';
-      case 'low': return '🟢 低优先级';
+      case 'high': return '🔴 高';
+      case 'medium': return '🟡 中';
+      case 'low': return '🟢 低';
     }
   };
 
@@ -49,10 +68,29 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit })
     }
   };
 
+  const getTagColor = (index: number) => {
+    const colors = [
+      'bg-purple-100 text-purple-700',
+      'bg-blue-100 text-blue-700',
+      'bg-green-100 text-green-700',
+      'bg-yellow-100 text-yellow-700',
+      'bg-pink-100 text-pink-700',
+      'bg-cyan-100 text-cyan-700',
+    ];
+    return colors[index % colors.length];
+  };
+
   if (task.completed) {
     return (
-      <div className="bg-gray-100 rounded-xl p-5 mb-4 opacity-60 grayscale transition-all duration-300 hover:opacity-70 hover:grayscale-0">
+      <div
+        ref={setNodeRef}
+        style={style}
+        className={`${isDark ? 'bg-gray-700' : 'bg-gray-100'} rounded-xl p-5 mb-4 opacity-60 transition-all duration-300 hover:opacity-70`}
+      >
         <div className="flex items-start gap-4">
+          <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing mt-1">
+            <span className="text-gray-400">⋮⋮</span>
+          </div>
           <button
             onClick={() => onToggle(task.id)}
             className="mt-1 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-sm flex-shrink-0"
@@ -67,30 +105,34 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit })
               <span className={`text-xs px-2 py-1 rounded-full border ${getPriorityColor()}`}>
                 {getPriorityLabel()}
               </span>
-              <span className="text-xs text-gray-500">已完成</span>
+              {task.tags && task.tags.length > 0 && task.tags.map((tag, index) => (
+                <span key={index} className={`text-xs px-2 py-1 rounded-full ${getTagColor(index)}`}>
+                  {tag}
+                </span>
+              ))}
             </div>
-            <h3 className="text-lg font-semibold text-gray-500 line-through mb-2">
+            <h3 className={`text-lg font-semibold ${isDark ? 'text-gray-300' : 'text-gray-500'} line-through mb-2`}>
               {task.name}
             </h3>
             {task.description && (
-              <p className="text-gray-400 text-sm mb-3 line-through">
+              <p className={`${isDark ? 'text-gray-400' : 'text-gray-400'} text-sm mb-3 line-through`}>
                 {task.description}
               </p>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-400">
+              <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>
                 📅 {formatDeadline(task.deadline)}
               </span>
               <div className="flex gap-2">
                 <button
                   onClick={() => onEdit(task)}
-                  className="text-gray-400 hover:text-blue-500 transition-colors text-sm"
+                  className={`${isDark ? 'text-gray-400 hover:text-blue-400' : 'text-gray-400 hover:text-blue-500'} transition-colors text-sm`}
                 >
                   ✏️ 编辑
                 </button>
                 <button
                   onClick={() => onDelete(task.id)}
-                  className="text-gray-400 hover:text-red-500 transition-colors text-sm"
+                  className={`${isDark ? 'text-gray-400 hover:text-red-400' : 'text-gray-400 hover:text-red-500'} transition-colors text-sm`}
                 >
                   🗑️ 删除
                 </button>
@@ -103,14 +145,22 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit })
   }
 
   return (
-    <div className={`rounded-xl p-5 mb-4 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 animate-slide-in cursor-pointer ${
-      isOverdue 
-        ? 'bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-300' 
-        : isUrgent 
-          ? 'bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-300' 
-          : 'bg-white border-2 border-transparent'
-    }`} onClick={() => onEdit(task)}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`rounded-xl p-5 mb-4 shadow-lg transition-all duration-300 hover:shadow-xl animate-slide-in cursor-pointer ${
+        isOverdue 
+          ? `${isDark ? 'bg-red-900/30 border-red-700' : 'bg-gradient-to-r from-red-50 to-orange-50 border-red-300'} border-2` 
+          : isUrgent 
+            ? `${isDark ? 'bg-yellow-900/30 border-yellow-700' : 'bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-300'} border-2` 
+            : isDark ? 'bg-gray-800 border-2 border-transparent' : 'bg-white border-2 border-transparent'
+      } ${isDragging ? 'shadow-2xl scale-102' : ''}`}
+      onClick={() => onEdit(task)}
+    >
       <div className="flex items-start gap-4" onClick={(e) => e.stopPropagation()}>
+        <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing mt-1">
+          <span className={isDark ? 'text-gray-500' : 'text-gray-300'}>⋮⋮</span>
+        </div>
         <button
           onClick={() => onToggle(task.id)}
           className="mt-1 w-6 h-6 rounded-full border-2 border-gray-300 hover:border-green-500 hover:bg-green-50 flex items-center justify-center transition-all duration-200 flex-shrink-0"
@@ -123,6 +173,11 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit })
             <span className={`text-xs px-2 py-1 rounded-full border ${getPriorityColor()}`}>
               {getPriorityLabel()}
             </span>
+            {task.tags && task.tags.length > 0 && task.tags.map((tag, index) => (
+              <span key={index} className={`text-xs px-2 py-1 rounded-full ${getTagColor(index)}`}>
+                {tag}
+              </span>
+            ))}
             {isOverdue && (
               <span className="text-xs px-2 py-1 rounded-full bg-red-500 text-white animate-pulse-custom">
                 ⚠️ 已逾期
@@ -135,31 +190,39 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit })
             )}
           </div>
           <h3 className={`text-lg font-bold mb-2 ${
-            isOverdue ? 'text-red-700' : isUrgent ? 'text-amber-700' : 'text-gray-800'
+            isOverdue 
+              ? isDark ? 'text-red-400' : 'text-red-700' 
+              : isUrgent 
+                ? isDark ? 'text-yellow-400' : 'text-amber-700' 
+                : isDark ? 'text-white' : 'text-gray-800'
           }`}>
             {task.name}
           </h3>
           {task.description && (
-            <p className="text-gray-600 text-sm mb-3">
+            <p className={`${isDark ? 'text-gray-300' : 'text-gray-600'} text-sm mb-3`}>
               {task.description}
             </p>
           )}
           <div className="flex items-center justify-between">
             <span className={`text-sm font-medium ${
-              isOverdue ? 'text-red-600' : isUrgent ? 'text-amber-600' : 'text-gray-500'
+              isOverdue 
+                ? isDark ? 'text-red-400' : 'text-red-600' 
+                : isUrgent 
+                  ? isDark ? 'text-yellow-400' : 'text-amber-600' 
+                  : isDark ? 'text-gray-400' : 'text-gray-500'
             }`}>
               📅 {formatDeadline(task.deadline)}
             </span>
             <div className="flex gap-2">
               <button
                 onClick={() => onEdit(task)}
-                className="text-gray-400 hover:text-blue-500 transition-colors text-sm"
+                className={`${isDark ? 'text-gray-400 hover:text-blue-400' : 'text-gray-400 hover:text-blue-500'} transition-colors text-sm`}
               >
                 ✏️ 编辑
               </button>
               <button
                 onClick={() => onDelete(task.id)}
-                className="text-gray-400 hover:text-red-500 transition-colors text-sm"
+                className={`${isDark ? 'text-gray-400 hover:text-red-400' : 'text-gray-400 hover:text-red-500'} transition-colors text-sm`}
               >
                 🗑️ 删除
               </button>

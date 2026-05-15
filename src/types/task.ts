@@ -1,4 +1,5 @@
 export type Priority = 'high' | 'medium' | 'low';
+export type Theme = 'light' | 'dark';
 
 export interface Task {
   id: string;
@@ -9,6 +10,8 @@ export interface Task {
   createdAt: string;
   type: 'homework' | 'study';
   priority: Priority;
+  tags: string[];
+  order: number;
 }
 
 export interface FormErrors {

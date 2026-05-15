@@ -1,6 +1,7 @@
-import type { Task } from '../types/task';
+import type { Task, Theme } from '../types/task';
 
 const STORAGE_KEY = 'studymate_tasks';
+const THEME_KEY = 'studymate_theme';
 
 export const getTasks = (): Task[] => {
   try {
@@ -19,18 +20,37 @@ export const saveTasks = (tasks: Task[]): void => {
   }
 };
 
-export const addTask = (task: Omit<Task, 'id' | 'createdAt' | 'completed'>): Task => {
+export const addTask = (task: Omit<Task, 'id' | 'createdAt' | 'completed' | 'order'>): Task => {
   const tasks = getTasks();
+  const maxOrder = tasks.length > 0 ? Math.max(...tasks.map(t => t.order || 0)) : 0;
   const newTask: Task = {
     ...task,
     completed: false,
     priority: task.priority || 'medium',
+    tags: task.tags || [],
+    order: maxOrder + 1,
     id: Date.now().toString(),
     createdAt: new Date().toISOString(),
   };
   tasks.unshift(newTask);
   saveTasks(tasks);
   return newTask;
+};
+
+export const getTheme = (): Theme => {
+  try {
+    return (localStorage.getItem(THEME_KEY) as Theme) || 'light';
+  } catch {
+    return 'light';
+  }
+};
+
+export const saveTheme = (theme: Theme): void => {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    console.error('Failed to save theme:', error);
+  }
 };
 
 export const updateTask = (id: string, updates: Partial<Task>): Task | null => {

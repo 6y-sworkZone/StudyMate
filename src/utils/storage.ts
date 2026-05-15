@@ -19,10 +19,12 @@ export const saveTasks = (tasks: Task[]): void => {
   }
 };
 
-export const addTask = (task: Omit<Task, 'id' | 'createdAt'>): Task => {
+export const addTask = (task: Omit<Task, 'id' | 'createdAt' | 'completed'>): Task => {
   const tasks = getTasks();
   const newTask: Task = {
     ...task,
+    completed: false,
+    priority: task.priority || 'medium',
     id: Date.now().toString(),
     createdAt: new Date().toISOString(),
   };

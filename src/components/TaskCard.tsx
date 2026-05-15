@@ -1,13 +1,13 @@
-import React from 'react';
 import type { Task } from '../types/task';
 
 interface TaskCardProps {
   task: Task;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onEdit: (task: Task) => void;
 }
 
-const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
+const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete, onEdit }) => {
   const formatDeadline = (deadline: string) => {
     const date = new Date(deadline);
     return date.toLocaleString('zh-CN', {
@@ -33,6 +33,22 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
       : 'bg-green-100 text-green-700 border-green-200';
   };
 
+  const getPriorityLabel = () => {
+    switch (task.priority) {
+      case 'high': return '🔴 高优先级';
+      case 'medium': return '🟡 中优先级';
+      case 'low': return '🟢 低优先级';
+    }
+  };
+
+  const getPriorityColor = () => {
+    switch (task.priority) {
+      case 'high': return 'bg-red-100 text-red-700 border-red-200';
+      case 'medium': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      case 'low': return 'bg-green-100 text-green-700 border-green-200';
+    }
+  };
+
   if (task.completed) {
     return (
       <div className="bg-gray-100 rounded-xl p-5 mb-4 opacity-60 grayscale transition-all duration-300 hover:opacity-70 hover:grayscale-0">
@@ -44,9 +60,12 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
             ✓
           </button>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className={`text-xs px-2 py-1 rounded-full border ${getTypeColor()}`}>
                 {getTypeLabel()}
+              </span>
+              <span className={`text-xs px-2 py-1 rounded-full border ${getPriorityColor()}`}>
+                {getPriorityLabel()}
               </span>
               <span className="text-xs text-gray-500">已完成</span>
             </div>
@@ -62,12 +81,20 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
               <span className="text-xs text-gray-400">
                 📅 {formatDeadline(task.deadline)}
               </span>
-              <button
-                onClick={() => onDelete(task.id)}
-                className="text-gray-400 hover:text-red-500 transition-colors text-sm"
-              >
-                🗑️ 删除
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => onEdit(task)}
+                  className="text-gray-400 hover:text-blue-500 transition-colors text-sm"
+                >
+                  ✏️ 编辑
+                </button>
+                <button
+                  onClick={() => onDelete(task.id)}
+                  className="text-gray-400 hover:text-red-500 transition-colors text-sm"
+                >
+                  🗑️ 删除
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -76,14 +103,14 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
   }
 
   return (
-    <div className={`rounded-xl p-5 mb-4 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 animate-slide-in ${
+    <div className={`rounded-xl p-5 mb-4 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 animate-slide-in cursor-pointer ${
       isOverdue 
         ? 'bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-300' 
         : isUrgent 
           ? 'bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-300' 
           : 'bg-white border-2 border-transparent'
-    }`}>
-      <div className="flex items-start gap-4">
+    }`} onClick={() => onEdit(task)}>
+      <div className="flex items-start gap-4" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={() => onToggle(task.id)}
           className="mt-1 w-6 h-6 rounded-full border-2 border-gray-300 hover:border-green-500 hover:bg-green-50 flex items-center justify-center transition-all duration-200 flex-shrink-0"
@@ -92,6 +119,9 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <span className={`text-xs px-2 py-1 rounded-full border ${getTypeColor()}`}>
               {getTypeLabel()}
+            </span>
+            <span className={`text-xs px-2 py-1 rounded-full border ${getPriorityColor()}`}>
+              {getPriorityLabel()}
             </span>
             {isOverdue && (
               <span className="text-xs px-2 py-1 rounded-full bg-red-500 text-white animate-pulse-custom">
@@ -120,12 +150,20 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onToggle, onDelete }) => {
             }`}>
               📅 {formatDeadline(task.deadline)}
             </span>
-            <button
-              onClick={() => onDelete(task.id)}
-              className="text-gray-400 hover:text-red-500 transition-colors text-sm"
-            >
-              🗑️ 删除
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => onEdit(task)}
+                className="text-gray-400 hover:text-blue-500 transition-colors text-sm"
+              >
+                ✏️ 编辑
+              </button>
+              <button
+                onClick={() => onDelete(task.id)}
+                className="text-gray-400 hover:text-red-500 transition-colors text-sm"
+              >
+                🗑️ 删除
+              </button>
+            </div>
           </div>
         </div>
       </div>

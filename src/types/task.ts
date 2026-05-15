@@ -1,3 +1,5 @@
+export type Priority = 'high' | 'medium' | 'low';
+
 export interface Task {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export interface Task {
   completed: boolean;
   createdAt: string;
   type: 'homework' | 'study';
+  priority: Priority;
 }
 
 export interface FormErrors {
